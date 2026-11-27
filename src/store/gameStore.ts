@@ -160,10 +160,11 @@ const getInitialFirstRun = (): boolean => {
 
 const SOUND_STORAGE_KEY = "sound-enabled";
 
-// Sound is opt-in: a page that makes noise on first load is never forgiven.
+// Sound is on unless the player turned it off: it is part of the game. Nothing
+// plays on load anyway, since browsers hold audio until the first tap.
 const getInitialSound = (): boolean => {
-  if (typeof window === "undefined") return false;
-  return localStorage.getItem(SOUND_STORAGE_KEY) === "true";
+  if (typeof window === "undefined") return true;
+  return localStorage.getItem(SOUND_STORAGE_KEY) !== "false";
 };
 
 // Helper to detect system dark mode preference
