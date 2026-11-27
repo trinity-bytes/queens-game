@@ -1,10 +1,11 @@
 import { useGameStore } from "@/store/gameStore";
 import Cell from "./Cell";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import { regionBoundaries } from "@/domain/board";
 import { useConflicts } from "@/lib/useConflicts";
 import { useMarkStroke } from "@/lib/useMarkStroke";
+import { playConflict } from "@/lib/sound";
 
 export default function Board() {
   const gridSize = useGameStore((state) => state.gridSize);
@@ -28,6 +29,15 @@ export default function Board() {
         .join(""),
     [regions, gridSize],
   );
+
+  // Only a clash that grows sounds: restoring a saved board, undoing or
+  // clearing a conflict stays silent. Null until the first board is seen.
+  const conflictCountRef = useRef<number | null>(null);
+  useEffect(() => {
+    const previous = conflictCountRef.current;
+    conflictCountRef.current = conflicting.size;
+    if (previous !== null && conflicting.size > previous) playConflict();
+  }, [conflicting]);
 
   useEffect(() => {
     if (status === "idle") {
@@ -83,7 +93,9 @@ export default function Board() {
   }
 
   return (
-    <div className="board-frame relative bg-card rounded-[28px] shadow-[0_14px_30px_rgba(18,58,94,0.18)]">
+    <div
+      className={`board-frame relative bg-card rounded-[28px] shadow-[0_14px_30px_rgba(18,58,94,0.18)] ${status === "won" ? "board-won" : ""}`}
+    >
       <div
         role="grid"
         aria-label={t(locale, "board.gridAria", { size: gridSize })}

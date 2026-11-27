@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from "react";
-import Link from "next/link";
+import NavLink from "@/components/NavLink";
 import { Award, CircleHelp, Volume2, VolumeX } from "lucide-react";
 import { useGameStore } from "@/store/gameStore";
 import { getLanguageOptions, t } from "@/lib/i18n";
-import { playButton } from "@/lib/sound";
+import { playButton, playMenu } from "@/lib/sound";
 import { useHydrated } from "@/lib/useHydrated";
 
 interface HamburgerMenuProps {
@@ -12,7 +12,10 @@ interface HamburgerMenuProps {
 
 function Bars() {
   return (
-    <span className="w-[18px] h-[14px] flex flex-col justify-between">
+    <span
+      aria-hidden="true"
+      className="menu-bars w-[18px] h-[14px] flex flex-col justify-between"
+    >
       <span className="block h-[3px] rounded-[3px] bg-ink" />
       <span className="block h-[3px] rounded-[3px] bg-ink" />
       <span className="block h-[3px] rounded-[3px] bg-ink" />
@@ -36,6 +39,12 @@ export default function HamburgerMenu({
   // in its "off" state until after hydration.
   const soundOn = useHydrated() && soundEnabled;
 
+  // Every way of closing the menu sounds the same, so the ear can tell it shut.
+  const setMenuOpen = (open: boolean) => {
+    playMenu(open);
+    setIsOpen(open);
+  };
+
   const handleToggleSound = () => {
     toggleSound();
     // Play the confirmation only when turning it on, and after the store has
@@ -47,6 +56,7 @@ export default function HamburgerMenu({
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        playMenu(false);
         setIsOpen(false);
       }
     }
@@ -63,6 +73,7 @@ export default function HamburgerMenu({
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        playMenu(false);
         setIsOpen(false);
         buttonRef.current?.focus();
       }
@@ -87,14 +98,11 @@ export default function HamburgerMenu({
     >
       <button
         ref={buttonRef}
-        onClick={() => {
-          playButton();
-          setIsOpen(!isOpen);
-        }}
+        onClick={() => setMenuOpen(!isOpen)}
         className={
           inHeader
-            ? "w-11 h-11 -ml-1 rounded-xl flex items-center justify-center hover:bg-icon-bg transition-colors active:opacity-50"
-            : "w-11 h-11 rounded-2xl bg-card shadow-[0_6px_18px_rgba(18,58,94,0.1)] flex items-center justify-center hover:brightness-95 transition-all"
+            ? "press w-11 h-11 -ml-1 rounded-xl flex items-center justify-center hover:bg-icon-bg"
+            : "press w-11 h-11 rounded-2xl bg-card shadow-[0_6px_18px_rgba(18,58,94,0.1)] flex items-center justify-center hover:brightness-95"
         }
         aria-label={isOpen ? t(locale, "menu.close") : t(locale, "menu.open")}
         aria-expanded={isOpen}
@@ -104,17 +112,16 @@ export default function HamburgerMenu({
 
       {/* Dropdown Menu */}
       <div
-        className={`absolute top-full left-0 mt-3 w-64 bg-card rounded-3xl shadow-[0_16px_34px_rgba(18,58,94,0.18)] overflow-hidden transition-all duration-200 origin-top-left z-50 ${
-          isOpen
-            ? "visible opacity-100 scale-100 pointer-events-auto"
-            : "invisible opacity-0 scale-95 pointer-events-none"
-        }`}
+        data-open={isOpen}
+        className="menu-panel absolute top-full left-0 mt-3 w-64 bg-card rounded-3xl shadow-[0_16px_34px_rgba(18,58,94,0.18)] overflow-hidden z-50"
       >
         <nav className="flex flex-col">
-          <Link
+          <NavLink
             href="/tutorial"
+            direction="forward"
             onClick={() => setIsOpen(false)}
-            className="flex items-center gap-3 px-4 py-[15px] border-b border-black/[0.04] dark:border-white/[0.06] hover:bg-icon-bg transition-colors"
+            style={{ "--i": 0 } as React.CSSProperties}
+            className="menu-item flex items-center gap-3 px-4 py-[15px] border-b border-black/[0.04] dark:border-white/[0.06] hover:bg-icon-bg"
           >
             <span className="w-[34px] h-[34px] rounded-xl bg-icon-bg flex items-center justify-center text-ink">
               <CircleHelp className="w-4 h-4" aria-hidden="true" />
@@ -122,11 +129,13 @@ export default function HamburgerMenu({
             <span className="font-extrabold text-ink text-sm">
               {t(locale, "menu.howToPlay")}
             </span>
-          </Link>
-          <Link
+          </NavLink>
+          <NavLink
             href="/credits"
+            direction="forward"
             onClick={() => setIsOpen(false)}
-            className="flex items-center gap-3 px-4 py-[15px] border-b border-black/[0.04] dark:border-white/[0.06] hover:bg-icon-bg transition-colors"
+            style={{ "--i": 1 } as React.CSSProperties}
+            className="menu-item flex items-center gap-3 px-4 py-[15px] border-b border-black/[0.04] dark:border-white/[0.06] hover:bg-icon-bg"
           >
             <span className="w-[34px] h-[34px] rounded-xl bg-icon-bg flex items-center justify-center text-ink">
               <Award className="w-4 h-4" aria-hidden="true" />
@@ -134,26 +143,29 @@ export default function HamburgerMenu({
             <span className="font-extrabold text-ink text-sm">
               {t(locale, "menu.credits")}
             </span>
-          </Link>
+          </NavLink>
           <button
             type="button"
             onClick={handleToggleSound}
             role="switch"
             aria-checked={soundOn}
-            className="flex items-center gap-3 px-4 py-[15px] border-b border-black/[0.04] dark:border-white/[0.06] hover:bg-icon-bg transition-colors text-left"
+            style={{ "--i": 2 } as React.CSSProperties}
+            className="menu-item flex items-center gap-3 px-4 py-[15px] border-b border-black/[0.04] dark:border-white/[0.06] hover:bg-icon-bg text-left"
           >
             <span className="w-[34px] h-[34px] rounded-xl bg-icon-bg flex items-center justify-center text-ink">
+              {/* Keyed so the new icon mounts and spins in. */}
               {soundOn ? (
-                <Volume2 className="w-4 h-4" />
+                <Volume2 key="on" className="w-4 h-4 animate-icon-swap" />
               ) : (
-                <VolumeX className="w-4 h-4" />
+                <VolumeX key="off" className="w-4 h-4 animate-icon-swap" />
               )}
             </span>
             <span className="font-extrabold text-ink text-sm">
               {t(locale, "menu.sound")}
             </span>
             <span
-              className={`ml-auto text-micro font-extrabold uppercase tracking-wider px-2 py-1 rounded-lg ${
+              key={soundOn ? "on" : "off"}
+              className={`animate-pop ml-auto text-micro font-extrabold uppercase tracking-wider px-2 py-1 rounded-lg ${
                 soundOn
                   ? "bg-badge-flawless-bg text-badge-flawless"
                   : "bg-chip-bg text-muted"
@@ -162,7 +174,10 @@ export default function HamburgerMenu({
               {t(locale, soundOn ? "menu.soundOn" : "menu.soundOff")}
             </span>
           </button>
-          <div className="px-4 py-[15px]">
+          <div
+            className="menu-item px-4 py-[15px]"
+            style={{ "--i": 3 } as React.CSSProperties}
+          >
             <label
               htmlFor="language-select"
               className="block text-micro font-extrabold uppercase tracking-wider text-muted mb-2"

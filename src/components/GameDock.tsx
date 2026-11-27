@@ -2,27 +2,78 @@ import { useRef } from "react";
 import { Eraser, Shuffle, Undo2, type LucideIcon } from "lucide-react";
 import { useGameStore } from "@/store/gameStore";
 import { t, type Locale } from "@/lib/i18n";
-import { playButton } from "@/lib/sound";
+import { playClear, playMenu, playShuffle, playUndo } from "@/lib/sound";
+import { EASE_OUT, nudge } from "@/lib/motion";
+
+/** How each action's icon reacts to a press: it acts out what it does. */
+interface IconMotion {
+  keyframes: Keyframe[];
+  options: KeyframeAnimationOptions;
+}
+
+// Undo flicks back against the clock, like rewinding.
+const UNDO_MOTION: IconMotion = {
+  keyframes: [
+    { transform: "rotate(0)" },
+    { transform: "rotate(-55deg)", offset: 0.4 },
+    { transform: "rotate(0)" },
+  ],
+  options: { duration: 360, easing: EASE_OUT },
+};
+
+// Clear scrubs side to side, like an eraser on paper.
+const CLEAR_MOTION: IconMotion = {
+  keyframes: [
+    { transform: "translateX(0) rotate(0)" },
+    { transform: "translateX(-4px) rotate(-14deg)", offset: 0.2 },
+    { transform: "translateX(4px) rotate(10deg)", offset: 0.45 },
+    { transform: "translateX(-2px) rotate(-6deg)", offset: 0.7 },
+    { transform: "translateX(0) rotate(0)" },
+  ],
+  options: { duration: 420, easing: "ease-out" },
+};
+
+// New puzzle spins a full turn: the deck is shuffled.
+const SHUFFLE_MOTION: IconMotion = {
+  keyframes: [
+    { transform: "rotate(0) scale(1)" },
+    { transform: "rotate(200deg) scale(1.2)", offset: 0.5 },
+    { transform: "rotate(360deg) scale(1)" },
+  ],
+  options: { duration: 520, easing: EASE_OUT },
+};
 
 interface DockButtonProps {
   icon: LucideIcon;
   label: string;
   disabled: boolean;
+  motion: IconMotion;
+  sound: () => void;
   onClick: () => void;
 }
 
-function DockButton({ icon: Icon, label, disabled, onClick }: DockButtonProps) {
+function DockButton({
+  icon: Icon,
+  label,
+  disabled,
+  motion,
+  sound,
+  onClick,
+}: DockButtonProps) {
+  const iconRef = useRef<SVGSVGElement>(null);
+
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={() => {
-        playButton();
+        sound();
+        nudge(iconRef.current, motion.keyframes, motion.options);
         onClick();
       }}
-      className="flex-1 min-w-0 min-h-11 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl bg-icon-bg text-ink text-xs font-extrabold hover:brightness-95 disabled:opacity-50 disabled:hover:brightness-100 transition-all active:scale-95 disabled:active:scale-100"
+      className="press flex-1 min-w-0 min-h-11 flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl bg-icon-bg text-ink text-xs font-extrabold hover:brightness-95 disabled:opacity-50 disabled:hover:brightness-100"
     >
-      <Icon className="w-5 h-5" aria-hidden="true" />
+      <Icon ref={iconRef} className="w-5 h-5" aria-hidden="true" />
       <span className="truncate max-w-full px-1">{label}</span>
     </button>
   );
@@ -67,7 +118,10 @@ export default function GameDock() {
 
     const confirmed = dialog.returnValue === "new";
     dialog.returnValue = "";
-    if (confirmed) generatePuzzle();
+    if (confirmed) {
+      playShuffle();
+      generatePuzzle();
+    }
   };
 
   return (
@@ -77,18 +131,26 @@ export default function GameDock() {
           icon={Undo2}
           label={t(locale, "game.undo")}
           disabled={!playing || !canUndo}
+          motion={UNDO_MOTION}
+          sound={playUndo}
           onClick={undo}
         />
         <DockButton
           icon={Eraser}
           label={t(locale, "game.clear")}
           disabled={!playing || !hasMoves}
+          motion={CLEAR_MOTION}
+          sound={playClear}
           onClick={clearBoard}
         />
         <DockButton
           icon={Shuffle}
           label={t(locale, "game.new")}
           disabled={!playing}
+          motion={SHUFFLE_MOTION}
+          // With moves on the board it only asks first, so it sounds like a
+          // panel opening; the shuffle plays once the player confirms.
+          sound={() => (hasMoves ? playMenu(true) : playShuffle())}
           onClick={() =>
             hasMoves ? dialogRef.current?.showModal() : generatePuzzle()
           }
@@ -115,13 +177,13 @@ export default function GameDock() {
           <button
             value="keep"
             autoFocus
-            className="min-h-11 rounded-2xl bg-ink text-card text-sm font-extrabold hover:brightness-110 transition-all active:scale-[0.97]"
+            className="press min-h-11 rounded-2xl bg-ink text-card text-sm font-extrabold hover:brightness-110"
           >
             {t(locale, "game.keepPlaying")}
           </button>
           <button
             value="new"
-            className="min-h-11 rounded-2xl bg-icon-bg text-ink text-sm font-extrabold hover:brightness-95 transition-all active:scale-[0.97]"
+            className="press min-h-11 rounded-2xl bg-icon-bg text-ink text-sm font-extrabold hover:brightness-95"
           >
             {t(locale, "header.newPuzzle")}
           </button>

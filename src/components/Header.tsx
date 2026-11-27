@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { Sun, Moon } from "lucide-react";
 import HamburgerMenu from "./HamburgerMenu";
 import { t } from "@/lib/i18n";
-import { playButton } from "@/lib/sound";
+import { playLights } from "@/lib/sound";
+import { revealThemeChange } from "@/lib/themeReveal";
 import { useHydrated } from "@/lib/useHydrated";
 
 /**
@@ -78,11 +79,11 @@ export default function Header() {
         </div>
 
         <button
-          onClick={() => {
-            playButton();
-            toggleDarkMode();
+          onClick={(event) => {
+            playLights(!darkMode);
+            revealThemeChange(event.currentTarget, toggleDarkMode);
           }}
-          className="w-11 h-11 rounded-xl bg-icon-bg hover:brightness-95 text-ink flex items-center justify-center transition-all active:scale-90"
+          className="press w-11 h-11 rounded-xl bg-icon-bg hover:brightness-95 text-ink flex items-center justify-center"
           aria-label={
             mounted && darkMode
               ? t(locale, "header.light")
@@ -94,10 +95,11 @@ export default function Header() {
               : t(locale, "header.darkTitle")
           }
         >
+          {/* Keyed so the new icon mounts and spins in with the new theme. */}
           {mounted && darkMode ? (
-            <Moon className="w-4 h-4" />
+            <Moon key="moon" className="w-4 h-4 animate-icon-swap" />
           ) : (
-            <Sun className="w-4 h-4" />
+            <Sun key="sun" className="w-4 h-4 animate-icon-swap" />
           )}
         </button>
 
