@@ -12,6 +12,7 @@ import { BAND_FLOOR, puzzleValue } from "@/domain/scoring";
 import { useGameStore } from "@/store/gameStore";
 import { t } from "@/lib/i18n";
 import { REGION_PALETTE_DARK, REGION_PALETTE_LIGHT } from "@/lib/designTokens";
+import { playNavigate } from "@/lib/sound";
 import { useHydrated } from "@/lib/useHydrated";
 import type { DifficultyBand } from "@/workers/puzzleGenerator.types";
 import PageTransition from "@/components/PageTransition";
@@ -114,7 +115,8 @@ export default function TutorialPage() {
             }}
             onPlay={() => {
               closeFirstRun();
-              router.push("/");
+              playNavigate(false);
+              router.push("/", { transitionTypes: ["nav-back"] });
             }}
           />
         )}
