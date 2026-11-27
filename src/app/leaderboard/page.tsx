@@ -22,7 +22,7 @@ export default function LeaderboardPage() {
             <NavLink
               href="/"
               direction="back"
-              className="w-11 h-11 rounded-[13px] bg-card flex items-center justify-center shadow-[0_4px_10px_rgba(18,58,94,0.08)] text-ink hover:brightness-95 press"
+              className="w-11 h-11 rounded-[13px] bg-card flex items-center justify-center shadow-[0_4px_10px_rgba(18,58,94,0.08)] text-ink hover:brightness-95 press press-icon"
               aria-label={t(locale, "leaderboardPage.back")}
               title={t(locale, "leaderboardPage.back")}
             >
