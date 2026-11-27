@@ -23,6 +23,16 @@ export default function nextConfig(phase) {
   if (phase === PHASE_DEVELOPMENT_SERVER) {
     return {
       ...baseConfig,
+      // Next blocks its dev resources for any host but localhost, which leaves
+      // the page unhydrated on a phone. Tailscale names are allowed, plus any
+      // host listed in DEV_ALLOWED_ORIGINS (comma separated, e.g. a tailnet IP).
+      allowedDevOrigins: [
+        '*.ts.net',
+        ...(process.env.DEV_ALLOWED_ORIGINS ?? '')
+          .split(',')
+          .map((origin) => origin.trim())
+          .filter(Boolean),
+      ],
       rewrites: async () => [
         { source: '/api/:path*', destination: 'http://localhost:8787/api/:path*' },
       ],
