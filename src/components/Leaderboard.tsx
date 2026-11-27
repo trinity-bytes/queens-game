@@ -1,12 +1,13 @@
 import { formatTime } from "@/lib/formatTime";
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import NavLink from "@/components/NavLink";
 import { Check } from "lucide-react";
 import { fetchTopScores, type LeaderboardEntry } from "@/lib/leaderboard";
 import { pollWhileVisible } from "@/lib/poll";
 import { useGameStore } from "@/store/gameStore";
 import { t } from "@/lib/i18n";
 import { PODIUM_MEDALS } from "@/lib/designTokens";
+import { playPodium } from "@/lib/sound";
 
 /** New scores are rare, so a board half a minute old is still a live board. */
 const REFRESH_INTERVAL_MS = 30_000;
@@ -54,6 +55,15 @@ export default function Leaderboard({ fullPage = false }: LeaderboardProps) {
     };
   }, [limit, attempt]);
 
+  // The podium sings once, the first time it rises; the 30s refreshes that
+  // follow keep the same rows mounted and stay quiet.
+  const podiumSungRef = useRef(false);
+  useEffect(() => {
+    if (entries.length === 0 || podiumSungRef.current) return;
+    podiumSungRef.current = true;
+    playPodium();
+  }, [entries.length]);
+
   const retry = () => {
     setLoading(true);
     setFailed(false);
@@ -69,9 +79,12 @@ export default function Leaderboard({ fullPage = false }: LeaderboardProps) {
         aria-label={t(locale, "leaderboard.loading")}
       >
         {[62, 48, 56, 42, 52].map((w, i) => (
+          // Each row pulses a beat after the one above, so loading reads as a
+          // wave rather than the whole list blinking.
           <div
             key={i}
-            className="flex items-center gap-2.5 p-3 bg-card rounded-2xl shadow-[0_3px_8px_rgba(18,58,94,0.06)]"
+            className="flex items-center gap-2.5 p-3 bg-card rounded-2xl shadow-[0_3px_8px_rgba(18,58,94,0.06)] [&>*]:[animation-delay:var(--wave)]"
+            style={{ "--wave": `${i * 150}ms` } as React.CSSProperties}
           >
             <div className="w-[26px] h-[26px] rounded-[9px] bg-chip-bg shrink-0 animate-pulse" />
             <div
@@ -89,7 +102,7 @@ export default function Leaderboard({ fullPage = false }: LeaderboardProps) {
   }
 
   const mascot = (
-    <div className="w-[72px] h-[72px] rounded-[22px] bg-chip-bg flex items-center justify-center">
+    <div className="animate-pop w-[72px] h-[72px] rounded-[22px] bg-chip-bg flex items-center justify-center">
       <img
         src={`/assets/figures/${theme}.png`}
         alt=""
@@ -118,7 +131,7 @@ export default function Leaderboard({ fullPage = false }: LeaderboardProps) {
         <button
           type="button"
           onClick={retry}
-          className="mt-1.5 min-h-11 bg-accent text-white font-extrabold rounded-2xl px-5 text-sm hover:brightness-95 transition-all active:scale-95"
+          className="press mt-1.5 min-h-11 bg-accent text-white font-extrabold rounded-2xl px-5 text-sm hover:brightness-95"
         >
           {t(locale, "victory.retry")}
         </button>
@@ -139,12 +152,13 @@ export default function Leaderboard({ fullPage = false }: LeaderboardProps) {
         <p className="text-muted text-sm font-semibold leading-relaxed">
           {t(locale, "leaderboard.empty")}
         </p>
-        <Link
+        <NavLink
           href="/"
-          className="mt-1.5 bg-accent text-white font-extrabold rounded-2xl px-5 py-2.5 text-sm hover:brightness-95 transition-all active:scale-95"
+          direction="back"
+          className="press mt-1.5 bg-accent text-white font-extrabold rounded-2xl px-5 py-2.5 text-sm hover:brightness-95"
         >
           {t(locale, "leaderboard.playCta")}
-        </Link>
+        </NavLink>
       </section>
     );
   }
@@ -152,6 +166,8 @@ export default function Leaderboard({ fullPage = false }: LeaderboardProps) {
   const top3 = entries.slice(0, 3);
   const rest = entries.slice(3);
   // Visual podium order: silver, gold, bronze.
+  // Bronze rises first and gold last, so the reveal builds to the winner.
+  const podiumDelay = (rank: number) => `${(3 - rank) * 140}ms`;
   const podiumOrder = [top3[1], top3[0], top3[2]]
     .map((entry, visualIdx) => {
       if (!entry) return null;
@@ -176,24 +192,25 @@ export default function Leaderboard({ fullPage = false }: LeaderboardProps) {
           <div
             key={entry.id}
             className="flex flex-col items-center gap-1.5 w-[110px]"
+            style={{ "--delay": podiumDelay(rank) } as React.CSSProperties}
           >
             <div
               role="img"
-              className="w-[50px] h-[50px] rounded-2xl bg-card shadow-[0_6px_16px_rgba(18,58,94,0.12)] flex items-center justify-center font-extrabold text-xl"
+              className={`${rank === 1 ? "podium-gold-medal" : "podium-top"} w-[50px] h-[50px] rounded-2xl bg-card shadow-[0_6px_16px_rgba(18,58,94,0.12)] flex items-center justify-center font-extrabold text-xl`}
               style={{ color: medal.medalColor }}
               aria-label={t(locale, "leaderboard.position", { position: rank })}
             >
               {rank}
             </div>
-            <span className="font-extrabold text-ink text-sm truncate max-w-full px-1">
+            <span className="podium-top font-extrabold text-ink text-sm truncate max-w-full px-1">
               {entry.player_name}
             </span>
-            <span className="font-extrabold text-stat-total text-sm">
+            <span className="podium-top font-extrabold text-stat-total text-sm">
               {entry.score.toLocaleString(locale)}
             </span>
             <span
               role="img"
-              className="font-bold text-muted text-sm tabular-nums"
+              className="podium-top font-bold text-muted text-sm tabular-nums"
               aria-label={t(locale, "leaderboard.timeAria", {
                 time: formatTime(entry.time_ms),
               })}
@@ -201,7 +218,7 @@ export default function Leaderboard({ fullPage = false }: LeaderboardProps) {
               {formatTime(entry.time_ms)}
             </span>
             <div
-              className="w-full rounded-t-2xl"
+              className="podium-bar w-full rounded-t-2xl"
               style={{
                 background: darkMode
                   ? `color-mix(in srgb, ${medal.medalColor} 30%, transparent)`
@@ -219,7 +236,8 @@ export default function Leaderboard({ fullPage = false }: LeaderboardProps) {
           {rest.map((entry, i) => (
             <li
               key={entry.id}
-              className="flex items-center justify-between bg-card rounded-2xl px-3.5 py-2.5 shadow-[0_3px_8px_rgba(18,58,94,0.06)]"
+              style={{ "--i": i } as React.CSSProperties}
+              className="leaderboard-row flex items-center justify-between bg-card rounded-2xl px-3.5 py-2.5 shadow-[0_3px_8px_rgba(18,58,94,0.06)]"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-[26px] h-[26px] rounded-[9px] bg-chip-bg flex items-center justify-center font-extrabold text-xs text-muted shrink-0">

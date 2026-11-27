@@ -51,19 +51,24 @@ function Cell({
     if (state === 1)
       return (
         <img
+          key="mark"
           src="/assets/figures/x-mark.png"
           alt="X"
-          className="w-1/2 h-1/2 object-contain opacity-60 pointer-events-none"
+          className="w-1/2 h-1/2 object-contain opacity-60 animate-mark-in pointer-events-none"
           style={darkMode ? { filter: "invert(1)" } : undefined}
         />
       );
 
     const figureSrc = `/assets/figures/${theme}.png`;
     return (
+      // Keyed apart from the X so React mounts a new image and the pop replays.
       <img
+        key="queen"
         src={figureSrc}
         alt="Queen"
-        className="w-[74%] h-[74%] object-contain drop-shadow-md animate-qpop pointer-events-none"
+        className="queen-figure w-[74%] h-[74%] object-contain drop-shadow-md animate-qpop pointer-events-none"
+        // Diagonal position drives the stagger of the win wave.
+        style={{ "--wave": row + col } as React.CSSProperties}
         onError={(e) => {
           // Fallback to default queen if theme image is missing
           (e.target as HTMLImageElement).src = "/assets/figures/queen.png";
@@ -166,8 +171,8 @@ function Cell({
         {icon}
         {isConflicting && (
           <span aria-hidden="true">
-            <span className="absolute inset-0 rounded-lg border-[3px] border-badge-errors pointer-events-none" />
-            <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-badge-errors text-card text-micro font-extrabold flex items-center justify-center pointer-events-none">
+            <span className="conflict-ring absolute inset-0 rounded-lg border-[3px] border-badge-errors pointer-events-none" />
+            <span className="conflict-badge absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-badge-errors text-card text-micro font-extrabold flex items-center justify-center pointer-events-none">
               !
             </span>
           </span>

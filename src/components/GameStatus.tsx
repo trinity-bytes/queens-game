@@ -1,4 +1,4 @@
-import Link from "next/link";
+import NavLink from "@/components/NavLink";
 import { useGameStore } from "@/store/gameStore";
 import { t } from "@/lib/i18n";
 
@@ -12,15 +12,19 @@ export default function GameStatus() {
 
   return (
     <div className="game-status">
-      <span className="game-status__pill bg-card text-ink rounded-xl px-2.5 py-1 text-xs font-extrabold tabular-nums">
+      {/* Keyed on the count so each change replays the nudge. */}
+      <span
+        key={queens}
+        className="game-status__pill animate-tick-soft bg-card text-ink rounded-xl px-2.5 py-1 text-xs font-extrabold tabular-nums">
         {t(locale, "game.queensPlaced", { count: queens, total: gridSize })}
       </span>
-      <Link
+      <NavLink
         href="/leaderboard"
+        direction="forward"
         className="game-status__link text-ink text-xs font-bold py-2 hover:underline"
       >
         {t(locale, "home.viewLeaderboard")}
-      </Link>
+      </NavLink>
     </div>
   );
 }

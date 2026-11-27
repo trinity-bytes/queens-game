@@ -18,8 +18,10 @@ export default function MessageStrip() {
       className="game-tip flex items-center gap-2 w-full rounded-xl bg-card px-3 py-[7px] min-h-[33px]"
       aria-live="polite"
     >
+      {/* Keyed on the message so a new one slides in instead of swapping. */}
       <span
-        className="w-[18px] h-[18px] rounded-[7px] flex items-center justify-center text-ink bg-icon-bg flex-shrink-0"
+        key={rule ?? "tip"}
+        className="animate-pop w-[18px] h-[18px] rounded-[7px] flex items-center justify-center text-ink bg-icon-bg flex-shrink-0"
         aria-hidden="true"
       >
         {rule ? (
@@ -28,7 +30,10 @@ export default function MessageStrip() {
           <Pointer className="w-3 h-3" />
         )}
       </span>
-      <span className="font-extrabold text-xs text-muted">
+      <span
+        key={`text-${rule ?? "tip"}`}
+        className="animate-stripin font-extrabold text-xs text-muted"
+      >
         {t(locale, rule ? `msg.conflict.${rule}` : "msg.tip")}
       </span>
     </div>

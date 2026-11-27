@@ -1,27 +1,28 @@
 import { formatTime } from "@/lib/formatTime";
 import { useGameStore } from "@/store/gameStore";
 import BandBadge from "./BandBadge";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, type CSSProperties } from "react";
 import confetti from "canvas-confetti";
 import { Check } from "lucide-react";
 import { submitScore } from "@/lib/leaderboard";
 import { getSavedNicks, saveNick } from "@/lib/nickStorage";
-import Link from "next/link";
+import NavLink from "@/components/NavLink";
 import { getVictoryMessage, t } from "@/lib/i18n";
-import { playButton, playVictory } from "@/lib/sound";
+import {
+  playButton,
+  playConflict,
+  playSaved,
+  playShuffle,
+  playVictory,
+} from "@/lib/sound";
+import { prefersReducedMotion } from "@/lib/motion";
+import { TALLY_DELAY_MS, TALLY_DURATION_MS } from "@/lib/useCountUp";
+import ScoreTally from "./ScoreTally";
 
 const RESET_HOME_ON_RETURN_KEY = "reset-home-on-return-from-leaderboard";
 
 /** Stamped on every leaderboard row. Inlined from package.json at build time. */
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION;
-
-/**
- * Checks if user prefers reduced motion.
- */
-function prefersReducedMotion(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 export default function VictoryModal() {
   const status = useGameStore((state) => state.status);
@@ -110,7 +111,7 @@ export default function VictoryModal() {
   // on the way out is one the player did not choose to share.
   const handlePlayAgain = () => {
     if (saving) return;
-    playButton();
+    playShuffle();
     setPublishFailed(false);
     setName(getSavedNicks()[0] ?? "");
     generatePuzzle();
@@ -157,8 +158,10 @@ export default function VictoryModal() {
     try {
       await persistScore(name.trim());
       saveNick(name.trim());
+      playSaved();
     } catch (error) {
       console.error("Error saving score:", error);
+      playConflict();
       setPublishFailed(true);
     } finally {
       setSaving(false);
@@ -175,7 +178,8 @@ export default function VictoryModal() {
 
   return (
     <div
-      className="victory-sheet bg-card rounded-[26px] shadow-[0_24px_40px_rgba(18,58,94,0.25)] p-4 animate-stripin outline-none"
+      className="victory-sheet bg-card rounded-[26px] shadow-[0_24px_40px_rgba(18,58,94,0.25)] p-4 animate-sheet-rise outline-none"
+      style={{ "--tally-end": `${TALLY_DELAY_MS + TALLY_DURATION_MS}ms` } as CSSProperties}
       role="dialog"
       aria-modal="true"
       aria-labelledby="victory-title"
@@ -188,7 +192,7 @@ export default function VictoryModal() {
           <img
             src={`/assets/figures/${theme}.png`}
             alt=""
-            className="w-9 h-9 object-contain"
+            className="w-9 h-9 object-contain animate-hop"
             onError={(e) => {
               (e.target as HTMLImageElement).src = "/assets/figures/queen.png";
             }}
@@ -208,13 +212,7 @@ export default function VictoryModal() {
       </div>
 
       <div className="flex items-end justify-between gap-3 mt-3">
-        <p
-          role="img"
-          className="font-display text-display font-extrabold text-ink tabular-nums"
-          aria-label={t(locale, "victory.totalAria", { value: score })}
-        >
-          {score.toLocaleString(locale)}
-        </p>
+        <ScoreTally score={score} runKey={currentWinId ?? "win"} />
         <div className="text-right shrink-0 pb-1">
           <p className="text-sm font-extrabold text-ink tabular-nums">
             {formatTime(timer)}
@@ -225,7 +223,7 @@ export default function VictoryModal() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 mt-2.5">
+      <div className="victory-badges flex flex-wrap gap-1.5 mt-2.5">
         {difficulty && (
           <BandBadge
             band={difficulty.band}
@@ -280,7 +278,7 @@ export default function VictoryModal() {
             <button
               type="submit"
               disabled={saving || !name.trim()}
-              className="min-h-11 px-4 bg-accent text-white rounded-2xl text-sm font-extrabold hover:brightness-95 disabled:opacity-50 transition-all active:scale-95"
+              className="press min-h-11 px-4 bg-accent text-white rounded-2xl text-sm font-extrabold hover:brightness-95 disabled:opacity-50"
             >
               {saving
                 ? t(locale, "victory.saving")
@@ -302,7 +300,7 @@ export default function VictoryModal() {
       ) : (
         <div
           role="status"
-          className="mt-3 flex items-center justify-between gap-2 min-h-11 px-3.5 rounded-2xl bg-badge-flawless-bg text-badge-flawless text-sm font-extrabold"
+          className="animate-pop mt-3 flex items-center justify-between gap-2 min-h-11 px-3.5 rounded-2xl bg-badge-flawless-bg text-badge-flawless text-sm font-extrabold"
         >
           <span className="min-w-0 flex items-center gap-1.5">
             <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -310,22 +308,23 @@ export default function VictoryModal() {
               {t(locale, "victory.saved", { name: name.trim() })}
             </span>
           </span>
-          <Link
+          <NavLink
             href="/leaderboard"
+            direction="forward"
             onClick={() =>
               sessionStorage.setItem(RESET_HOME_ON_RETURN_KEY, "1")
             }
             className="shrink-0 py-2 hover:underline"
           >
             {t(locale, "victory.viewRanking")}
-          </Link>
+          </NavLink>
         </div>
       )}
 
       <button
         type="button"
         onClick={handlePlayAgain}
-        className="mt-3 w-full min-h-11 bg-ink text-card rounded-2xl text-sm font-extrabold hover:brightness-110 transition-all active:scale-[0.97]"
+        className="press mt-3 w-full min-h-11 bg-ink text-card rounded-2xl text-sm font-extrabold hover:brightness-110"
       >
         {t(locale, "victory.playAgain")}
       </button>
