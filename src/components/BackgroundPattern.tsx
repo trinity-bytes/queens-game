@@ -1,3 +1,5 @@
+"use client";
+
 import { useGameStore } from "@/store/gameStore";
 import { useEffect, useMemo, useState } from "react";
 import { mulberry32 } from "@/lib/random";

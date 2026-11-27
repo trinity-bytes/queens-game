@@ -1,7 +1,6 @@
 "use client";
 
 import Leaderboard from "@/components/Leaderboard";
-import BackgroundPattern from "@/components/BackgroundPattern";
 import PageTransition from "@/components/PageTransition";
 import NavLink from "@/components/NavLink";
 import { ArrowLeft } from "lucide-react";
@@ -15,10 +14,9 @@ export default function LeaderboardPage() {
     <PageTransition>
       <main
         id="main-content"
-        className="page-shell flex min-h-screen flex-col items-center justify-start bg-theme-bg transition-colors duration-300 relative z-0"
+        className="page-shell flex min-h-screen flex-col items-center justify-start relative z-0"
         style={{ "--page-pt": "0.5rem" } as React.CSSProperties}
       >
-        <BackgroundPattern />
         <div className="w-full max-w-md">
           <div className="flex items-center gap-3 mb-5">
             <NavLink

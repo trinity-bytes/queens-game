@@ -2,7 +2,6 @@
 
 import NavLink from "@/components/NavLink";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import BackgroundPattern from "@/components/BackgroundPattern";
 import HamburgerMenu from "@/components/HamburgerMenu";
 import { useGameStore } from "@/store/gameStore";
 import { t } from "@/lib/i18n";
@@ -25,10 +24,9 @@ export default function CreditsPage() {
     <PageTransition>
       <main
         id="main-content"
-        className="page-shell flex min-h-screen flex-col items-center justify-start bg-theme-bg transition-colors duration-300 relative z-0"
+        className="page-shell flex min-h-screen flex-col items-center justify-start relative z-0"
         style={{ "--page-pt": "4rem" } as React.CSSProperties}
       >
-        <BackgroundPattern />
         <HamburgerMenu />
 
         <div className="w-full max-w-md">

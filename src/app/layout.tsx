@@ -5,6 +5,7 @@ import "@fontsource-variable/nunito/wght.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { ThemeScript } from "@/components/ThemeScript";
+import BackgroundPattern from "@/components/BackgroundPattern";
 import DocumentSync from "@/components/DocumentSync";
 import LoadingScreen from "@/components/LoadingScreen";
 import ServiceWorkerRegistrar from "@/components/ServiceWorkerRegistrar";
@@ -80,6 +81,10 @@ export default function RootLayout({
         <ServiceWorkerRegistrar />
         <LoadingScreen />
         <SkipLink />
+        {/* Here rather than in each page, so it holds still (and keeps its
+            layout) while pages slide past it. Pages leave their background
+            transparent for it; body paints the theme colour. */}
+        <BackgroundPattern />
         {children}
       </body>
     </html>
