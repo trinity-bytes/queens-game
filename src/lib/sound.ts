@@ -263,7 +263,10 @@ function getContext(): AudioContext | null {
 
 /**
  * The node every voice connects to: a limiter in front of the speakers, so a
- * rare pile-up of sounds is squashed instead of clipping.
+ * pile-up of sounds is squashed instead of clipping. A compressor also adds
+ * its own makeup gain (about +3 dB with these settings), so what reaches the
+ * speakers is a little louder than `mixLevel` models; the limited peaks still
+ * stay well under full scale.
  */
 function getBus(ctx: AudioContext): AudioNode {
   if (!bus) {
