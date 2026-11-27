@@ -1,6 +1,21 @@
 import { useEffect, useState } from "react";
 import { prefersReducedMotion } from "./motion";
 
+// Exported so the victory sheet can time its badges to the end of the tally.
+export const TALLY_DELAY_MS = 250;
+export const TALLY_DURATION_MS = 900;
+
+/** The number shown `elapsed` ms into a count of `duration` ms. */
+export function countUpValueAt(
+  target: number,
+  elapsed: number,
+  duration: number,
+): number {
+  const progress = Math.min(1, Math.max(0, elapsed / duration));
+  // easeOutCubic: fast at first, the last digits settle slowly.
+  return Math.round(target * (1 - Math.pow(1 - progress, 3)));
+}
+
 interface CountUpOptions {
   /** Milliseconds the count takes once it starts. */
   duration?: number;
@@ -16,7 +31,7 @@ interface CountUpOptions {
 export function useCountUp(
   target: number,
   runKey: string | null,
-  { duration = 900, delay = 250 }: CountUpOptions = {},
+  { duration = TALLY_DURATION_MS, delay = TALLY_DELAY_MS }: CountUpOptions = {},
 ): number {
   const [shown, setShown] = useState<{ key: string; value: number } | null>(
     null,
@@ -28,11 +43,16 @@ export function useCountUp(
     let frame = 0;
     const startAt = performance.now() + delay;
     const step = (now: number) => {
-      const progress = Math.min(1, Math.max(0, (now - startAt) / duration));
-      // easeOutCubic: fast at first, the last digits settle slowly.
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setShown({ key: runKey, value: Math.round(target * eased) });
-      if (progress < 1) frame = requestAnimationFrame(step);
+      if (now < startAt) {
+        frame = requestAnimationFrame(step);
+        return;
+      }
+      const elapsed = now - startAt;
+      const value = countUpValueAt(target, elapsed, duration);
+      setShown((prev) =>
+        prev?.key === runKey && prev.value === value ? prev : { key: runKey, value },
+      );
+      if (elapsed < duration) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
 
