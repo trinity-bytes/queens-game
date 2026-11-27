@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
+import { isPlainLeftClick } from "@/lib/navigation";
 import { playNavigate } from "@/lib/sound";
 
 type NavLinkProps = Omit<ComponentProps<typeof Link>, "transitionTypes"> & {
@@ -17,8 +18,8 @@ export default function NavLink({ direction, onClick, ...props }: NavLinkProps) 
       {...props}
       transitionTypes={[direction === "forward" ? "nav-forward" : "nav-back"]}
       onClick={(event) => {
-        playNavigate(direction === "forward");
         onClick?.(event);
+        if (isPlainLeftClick(event)) playNavigate(direction === "forward");
       }}
     />
   );

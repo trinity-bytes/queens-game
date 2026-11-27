@@ -1,7 +1,7 @@
 import { formatTime } from "@/lib/formatTime";
 import { useGameStore } from "@/store/gameStore";
 import BandBadge from "./BandBadge";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, type CSSProperties } from "react";
 import confetti from "canvas-confetti";
 import { Check } from "lucide-react";
 import { submitScore } from "@/lib/leaderboard";
@@ -16,7 +16,8 @@ import {
   playVictory,
 } from "@/lib/sound";
 import { prefersReducedMotion } from "@/lib/motion";
-import { useCountUp } from "@/lib/useCountUp";
+import { TALLY_DELAY_MS, TALLY_DURATION_MS } from "@/lib/useCountUp";
+import ScoreTally from "./ScoreTally";
 
 const RESET_HOME_ON_RETURN_KEY = "reset-home-on-return-from-leaderboard";
 
@@ -51,13 +52,6 @@ export default function VictoryModal() {
   // Derived here rather than read through a store method: a method would call
   // get() without subscribing, so the "saved" badge would never appear.
   const saved = Boolean(currentWinId && savedWinId === currentWinId);
-
-  // The score tallies up once per win, after the sheet has risen.
-  const shownScore = useCountUp(
-    score,
-    status === "won" ? (currentWinId ?? "win") : null,
-  );
-  const tallied = shownScore === score;
 
   useEffect(() => {
     if (status === "won") {
@@ -185,6 +179,7 @@ export default function VictoryModal() {
   return (
     <div
       className="victory-sheet bg-card rounded-[26px] shadow-[0_24px_40px_rgba(18,58,94,0.25)] p-4 animate-sheet-rise outline-none"
+      style={{ "--tally-end": `${TALLY_DELAY_MS + TALLY_DURATION_MS}ms` } as CSSProperties}
       role="dialog"
       aria-modal="true"
       aria-labelledby="victory-title"
@@ -217,15 +212,7 @@ export default function VictoryModal() {
       </div>
 
       <div className="flex items-end justify-between gap-3 mt-3">
-        {/* Keyed on the tally so the number gives a little bump as it lands. */}
-        <p
-          key={tallied ? "tallied" : "counting"}
-          role="img"
-          className={`font-display text-display font-extrabold text-ink tabular-nums ${tallied ? "animate-tick" : ""}`}
-          aria-label={t(locale, "victory.totalAria", { value: score })}
-        >
-          {shownScore.toLocaleString(locale)}
-        </p>
+        <ScoreTally score={score} runKey={currentWinId ?? "win"} />
         <div className="text-right shrink-0 pb-1">
           <p className="text-sm font-extrabold text-ink tabular-nums">
             {formatTime(timer)}

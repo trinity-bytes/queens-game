@@ -3,7 +3,7 @@ import { Eraser, Shuffle, Undo2, type LucideIcon } from "lucide-react";
 import { useGameStore } from "@/store/gameStore";
 import { t, type Locale } from "@/lib/i18n";
 import { playClear, playMenu, playShuffle, playUndo } from "@/lib/sound";
-import { EASE_OUT, nudge } from "@/lib/motion";
+import { EASE_DRAWER, EASE_OUT, nudge } from "@/lib/motion";
 
 /** How each action's icon reacts to a press: it acts out what it does. */
 interface IconMotion {
@@ -14,33 +14,34 @@ interface IconMotion {
 // Undo flicks back against the clock, like rewinding.
 const UNDO_MOTION: IconMotion = {
   keyframes: [
-    { transform: "rotate(0)" },
-    { transform: "rotate(-55deg)", offset: 0.4 },
+    { transform: "rotate(0)", easing: EASE_OUT },
+    { transform: "rotate(-55deg)", offset: 0.4, easing: EASE_DRAWER },
     { transform: "rotate(0)" },
   ],
-  options: { duration: 360, easing: EASE_OUT },
+  options: { duration: 360, easing: "linear" },
 };
 
 // Clear scrubs side to side, like an eraser on paper.
 const CLEAR_MOTION: IconMotion = {
   keyframes: [
-    { transform: "translateX(0) rotate(0)" },
-    { transform: "translateX(-4px) rotate(-14deg)", offset: 0.2 },
-    { transform: "translateX(4px) rotate(10deg)", offset: 0.45 },
-    { transform: "translateX(-2px) rotate(-6deg)", offset: 0.7 },
+    { transform: "translateX(0) rotate(0)", easing: "ease-in-out" },
+    { transform: "translateX(-4px) rotate(-14deg)", offset: 0.2, easing: "ease-in-out" },
+    { transform: "translateX(4px) rotate(10deg)", offset: 0.45, easing: "ease-in-out" },
+    { transform: "translateX(-2px) rotate(-6deg)", offset: 0.7, easing: EASE_DRAWER },
     { transform: "translateX(0) rotate(0)" },
   ],
-  options: { duration: 420, easing: "ease-out" },
+  options: { duration: 420, easing: "linear" },
 };
 
-// New puzzle spins a full turn: the deck is shuffled.
+// New puzzle spins a full turn: the deck is shuffled. Rotate and scale are
+// separate properties so the turn eases out once while the scale pops.
 const SHUFFLE_MOTION: IconMotion = {
   keyframes: [
-    { transform: "rotate(0) scale(1)" },
-    { transform: "rotate(200deg) scale(1.2)", offset: 0.5 },
-    { transform: "rotate(360deg) scale(1)" },
+    { rotate: "0deg", scale: "1", easing: EASE_OUT },
+    { scale: "1.2", offset: 0.5, easing: EASE_DRAWER },
+    { rotate: "360deg", scale: "1" },
   ],
-  options: { duration: 520, easing: EASE_OUT },
+  options: { duration: 520, easing: "linear" },
 };
 
 interface DockButtonProps {

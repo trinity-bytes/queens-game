@@ -4,7 +4,6 @@ import { useState } from "react";
 import NavLink from "@/components/NavLink";
 import { ArrowLeft, ArrowRight, TriangleAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import BackgroundPattern from "@/components/BackgroundPattern";
 import BandBadge from "@/components/BandBadge";
 import FirstRun from "@/components/FirstRun";
 import HamburgerMenu from "@/components/HamburgerMenu";
@@ -12,6 +11,7 @@ import { BAND_FLOOR, puzzleValue } from "@/domain/scoring";
 import { useGameStore } from "@/store/gameStore";
 import { t } from "@/lib/i18n";
 import { REGION_PALETTE_DARK, REGION_PALETTE_LIGHT } from "@/lib/designTokens";
+import { playNavigate } from "@/lib/sound";
 import { useHydrated } from "@/lib/useHydrated";
 import type { DifficultyBand } from "@/workers/puzzleGenerator.types";
 import PageTransition from "@/components/PageTransition";
@@ -101,10 +101,9 @@ export default function TutorialPage() {
     <PageTransition>
       <main
         id="main-content"
-        className="page-shell flex min-h-screen flex-col items-center justify-start bg-theme-bg transition-colors duration-300 relative z-0"
+        className="page-shell flex min-h-screen flex-col items-center justify-start relative z-0"
         style={{ "--page-pt": "4rem" } as React.CSSProperties}
       >
-        <BackgroundPattern />
         <HamburgerMenu />
         {hydrated && walkthroughOpen && (
           <FirstRun
@@ -114,7 +113,8 @@ export default function TutorialPage() {
             }}
             onPlay={() => {
               closeFirstRun();
-              router.push("/");
+              playNavigate(false);
+              router.push("/", { transitionTypes: ["nav-back"] });
             }}
           />
         )}
@@ -124,7 +124,7 @@ export default function TutorialPage() {
             <NavLink
               href="/"
               direction="back"
-              className="w-11 h-11 rounded-[13px] bg-card flex items-center justify-center shadow-[0_4px_10px_rgba(18,58,94,0.08)] text-ink hover:brightness-95 press"
+              className="w-11 h-11 rounded-[13px] bg-card flex items-center justify-center shadow-[0_4px_10px_rgba(18,58,94,0.08)] text-ink hover:brightness-95 press press-icon"
               aria-label={t(locale, "tutorial.back")}
             >
               <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />

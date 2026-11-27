@@ -42,9 +42,12 @@ export function revealThemeChange(
     flushSync(apply);
   });
 
-  transition.finished.finally(() => {
+  const cleanup = () => {
     root.classList.remove("vt-theme-switching", "vt-theme-reveal");
-  });
+  };
+  // `finished` rejects when `apply` throws; handling both paths keeps that
+  // from surfacing as an unhandled rejection.
+  transition.finished.then(cleanup, cleanup);
 
   if (reduce) return;
 

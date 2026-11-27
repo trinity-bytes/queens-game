@@ -27,15 +27,21 @@ type Tone = {
   type: OscillatorType;
 };
 
-// About +5 dB over the first mix, which was too quiet on phone speakers. The
-// loudest overlap (the victory chord) still peaks near 0.35, well clear of
-// clipping.
-const MASTER_GAIN = 0.32;
+// Every voice runs through one bus with a limiter on it (see `getBus`), and
+// `mixLevel` keeps the loudest overlap of the palette under clipping, so this
+// can sit well above the 0.32 the first mixes had to settle for.
+const MASTER_GAIN = 0.6;
 
-// A round, low tick with a short bright transient on top, so it reads as a
-// physical press rather than a beep. Fired on every board tap.
+/** The loudest the mix may get before the limiter has to step in. */
+export const MIX_CEILING = 0.9;
+
+// A round tick with a short bright transient on top, so it reads as a
+// physical press rather than a beep. Fired on every board tap. The body sits
+// in the range phone speakers can play; the octave below keeps it warm on
+// headphones.
 const TAP: Tone[] = [
-  { freq: 320, endFreq: 196, offset: 0, duration: 0.09, peak: 0.65, type: "sine" },
+  { freq: 540, endFreq: 360, offset: 0, duration: 0.09, peak: 0.5, type: "sine" },
+  { freq: 270, endFreq: 180, offset: 0, duration: 0.09, peak: 0.25, type: "sine" },
   { freq: 1400, offset: 0, duration: 0.014, peak: 0.12, type: "triangle" },
 ];
 
@@ -136,7 +142,95 @@ const VICTORY: Tone[] = [
   { freq: 4186, offset: 0.58, duration: 0.18, peak: 0.1, type: "sine" },
 ];
 
+/** Every palette, for checking the mix. */
+export const SOUNDS = {
+  TAP,
+  BUTTON,
+  CONFLICT,
+  MENU_OPEN,
+  MENU_CLOSE,
+  UNDO,
+  CLEAR,
+  SHUFFLE,
+  LIGHTS_ON,
+  LIGHTS_OFF,
+  NAV_FORWARD,
+  NAV_BACK,
+  PODIUM,
+  SAVED,
+  VICTORY,
+};
+
+const ATTACK = 0.008;
+const SILENCE = 0.0001;
+/** Where the decay lands: -60 dB, quiet enough to stop without a click. */
+const TAIL = 0.001;
+
+/**
+ * When a tone reaches its peak, starts to decay and ends, in seconds from the
+ * start of its sound.
+ *
+ * A decay that starts at once leaves a short click audible for only 10-20ms,
+ * and the ear sums loudness over 100-200ms, so it sounds far quieter than its
+ * peak. Holding the peak first carries more energy without a higher peak.
+ */
+function envelope(tone: Tone) {
+  const attackEnd = tone.offset + Math.min(ATTACK, tone.duration / 2);
+  const holdEnd = attackEnd + Math.min(0.025, tone.duration * 0.25);
+  return { attackEnd, holdEnd, end: tone.offset + tone.duration };
+}
+
+/** A tone's gain at `time`, before the master gain; mirrors `play`. */
+function gainAt(tone: Tone, time: number): number {
+  const { attackEnd, holdEnd, end } = envelope(tone);
+  if (time < tone.offset || time > end) return 0;
+
+  const ramp = (from: number, to: number, start: number, stop: number) =>
+    from * Math.pow(to / from, (time - start) / (stop - start));
+
+  if (time < attackEnd) {
+    return ramp(SILENCE, tone.peak, tone.offset, attackEnd);
+  }
+  if (time < holdEnd) return tone.peak;
+  return ramp(tone.peak, TAIL * tone.peak, holdEnd, end);
+}
+
+type Layer = { tones: Tone[]; at: number };
+
+function voicesOf(layers: Layer[]): Tone[] {
+  return layers.flatMap(({ tones, at }) =>
+    tones.map((tone) => ({ ...tone, offset: tone.offset + at })),
+  );
+}
+
+/**
+ * How loud several sounds played together are at `time`, after the master
+ * gain. Each layer is a palette and the second it starts at. Summing the
+ * voices assumes they are in phase, the worst case.
+ */
+export function levelAt(layers: Layer[], time: number): number {
+  const level = voicesOf(layers).reduce(
+    (sum, tone) => sum + gainAt(tone, time),
+    0,
+  );
+  return level * MASTER_GAIN;
+}
+
+/** The loudest point of several sounds played together; see `levelAt`. */
+export function mixLevel(layers: Layer[]): number {
+  const end = Math.max(
+    ...voicesOf(layers).map((tone) => tone.offset + tone.duration),
+  );
+
+  let loudest = 0;
+  for (let time = 0; time <= end; time += 0.001) {
+    loudest = Math.max(loudest, levelAt(layers, time));
+  }
+  return loudest;
+}
+
 let context: AudioContext | null = null;
+let bus: AudioNode | null = null;
 let enabled = false;
 
 /**
@@ -167,12 +261,34 @@ function getContext(): AudioContext | null {
   return context;
 }
 
+/**
+ * The node every voice connects to: a limiter in front of the speakers, so a
+ * pile-up of sounds is squashed instead of clipping. A compressor also adds
+ * its own makeup gain (about +3 dB with these settings), so what reaches the
+ * speakers is a little louder than `mixLevel` models; the limited peaks still
+ * stay well under full scale.
+ */
+function getBus(ctx: AudioContext): AudioNode {
+  if (!bus) {
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -6;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.1;
+    limiter.connect(ctx.destination);
+    bus = limiter;
+  }
+  return bus;
+}
+
 function play(tones: Tone[]): void {
   if (!enabled) return;
 
   const ctx = getContext();
   if (!ctx) return;
 
+  const output = getBus(ctx);
   const start = ctx.currentTime;
   for (const tone of tones) {
     const oscillator = ctx.createOscillator();
@@ -187,17 +303,17 @@ function play(tones: Tone[]): void {
       );
     }
 
-    // Fast attack, exponential decay: reads as a click rather than a beep.
+    // Fast attack, a short hold, then an exponential decay: reads as a click
+    // rather than a beep, but long enough to be heard.
     const peak = tone.peak * MASTER_GAIN;
-    gain.gain.setValueAtTime(0.0001, start + tone.offset);
-    gain.gain.exponentialRampToValueAtTime(peak, start + tone.offset + 0.008);
-    gain.gain.exponentialRampToValueAtTime(
-      0.0001,
-      start + tone.offset + tone.duration,
-    );
+    const { attackEnd, holdEnd, end } = envelope(tone);
+    gain.gain.setValueAtTime(SILENCE, start + tone.offset);
+    gain.gain.exponentialRampToValueAtTime(peak, start + attackEnd);
+    gain.gain.setValueAtTime(peak, start + holdEnd);
+    gain.gain.exponentialRampToValueAtTime(TAIL * peak, start + end);
 
     oscillator.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(output);
     oscillator.start(start + tone.offset);
     oscillator.stop(start + tone.offset + tone.duration + 0.02);
   }

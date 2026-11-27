@@ -8,7 +8,6 @@ import GameStatus from "@/components/GameStatus";
 import MessageStrip from "@/components/MessageStrip";
 import VictoryModal from "@/components/VictoryModal";
 import LiveAnnouncer from "@/components/LiveAnnouncer";
-import BackgroundPattern from "@/components/BackgroundPattern";
 import PageTransition from "@/components/PageTransition";
 import { useGameStore } from "@/store/gameStore";
 import { useEffect } from "react";
@@ -37,9 +36,8 @@ export default function Home() {
       <main
         id="main-content"
         data-status={status}
-        className="game-shell page-shell bg-theme-bg transition-colors duration-300 z-0"
+        className="game-shell page-shell z-0"
       >
-        <BackgroundPattern />
         <LiveAnnouncer />
         <div className="game-stage">
           <Board />

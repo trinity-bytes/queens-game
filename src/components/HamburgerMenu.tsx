@@ -101,8 +101,8 @@ export default function HamburgerMenu({
         onClick={() => setMenuOpen(!isOpen)}
         className={
           inHeader
-            ? "press w-11 h-11 -ml-1 rounded-xl flex items-center justify-center hover:bg-icon-bg"
-            : "press w-11 h-11 rounded-2xl bg-card shadow-[0_6px_18px_rgba(18,58,94,0.1)] flex items-center justify-center hover:brightness-95"
+            ? "press press-icon w-11 h-11 -ml-1 rounded-xl flex items-center justify-center hover:bg-icon-bg"
+            : "press press-icon w-11 h-11 rounded-2xl bg-card shadow-[0_6px_18px_rgba(18,58,94,0.1)] flex items-center justify-center hover:brightness-95"
         }
         aria-label={isOpen ? t(locale, "menu.close") : t(locale, "menu.open")}
         aria-expanded={isOpen}

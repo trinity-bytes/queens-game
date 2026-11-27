@@ -15,7 +15,7 @@ export default function GameStatus() {
       {/* Keyed on the count so each change replays the nudge. */}
       <span
         key={queens}
-        className="game-status__pill animate-tick bg-card text-ink rounded-xl px-2.5 py-1 text-xs font-extrabold tabular-nums">
+        className="game-status__pill animate-tick-soft bg-card text-ink rounded-xl px-2.5 py-1 text-xs font-extrabold tabular-nums">
         {t(locale, "game.queensPlaced", { count: queens, total: gridSize })}
       </span>
       <NavLink

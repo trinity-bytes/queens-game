@@ -1,6 +1,6 @@
 import { formatTime } from "@/lib/formatTime";
 import { useGameStore } from "@/store/gameStore";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Sun, Moon } from "lucide-react";
 import HamburgerMenu from "./HamburgerMenu";
 import { t } from "@/lib/i18n";
@@ -23,6 +23,8 @@ export default function Header() {
   // The dark-mode override comes from localStorage, so the toggle renders in
   // its light state until hydration catches up.
   const mounted = useHydrated();
+  const [toggled, setToggled] = useState(false);
+  const themeIconClass = toggled ? "w-4 h-4 animate-icon-swap" : "w-4 h-4";
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -81,9 +83,12 @@ export default function Header() {
         <button
           onClick={(event) => {
             playLights(!darkMode);
-            revealThemeChange(event.currentTarget, toggleDarkMode);
+            revealThemeChange(event.currentTarget, () => {
+              setToggled(true);
+              toggleDarkMode();
+            });
           }}
-          className="press w-11 h-11 rounded-xl bg-icon-bg hover:brightness-95 text-ink flex items-center justify-center"
+          className="press press-icon w-11 h-11 rounded-xl bg-icon-bg hover:brightness-95 text-ink flex items-center justify-center"
           aria-label={
             mounted && darkMode
               ? t(locale, "header.light")
@@ -95,11 +100,11 @@ export default function Header() {
               : t(locale, "header.darkTitle")
           }
         >
-          {/* Keyed so the new icon mounts and spins in with the new theme. */}
+          {/* A user toggle replays the swap; hydration does not. */}
           {mounted && darkMode ? (
-            <Moon key="moon" className="w-4 h-4 animate-icon-swap" />
+            <Moon key="moon" className={themeIconClass} />
           ) : (
-            <Sun key="sun" className="w-4 h-4 animate-icon-swap" />
+            <Sun key="sun" className={themeIconClass} />
           )}
         </button>
 
