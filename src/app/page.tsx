@@ -9,6 +9,7 @@ import MessageStrip from "@/components/MessageStrip";
 import VictoryModal from "@/components/VictoryModal";
 import LiveAnnouncer from "@/components/LiveAnnouncer";
 import BackgroundPattern from "@/components/BackgroundPattern";
+import PageTransition from "@/components/PageTransition";
 import { useGameStore } from "@/store/gameStore";
 import { useEffect } from "react";
 import { useHydrated } from "@/lib/useHydrated";
@@ -32,27 +33,29 @@ export default function Home() {
   }, [generatePuzzle]);
 
   return (
-    <main
-      id="main-content"
-      data-status={status}
-      className="game-shell page-shell bg-theme-bg transition-colors duration-300 z-0"
-    >
-      <BackgroundPattern />
-      <LiveAnnouncer />
-      <div className="game-stage">
-        <Board />
-        <GameStatus />
-      </div>
-      <div className="game-panel">
-        <Header />
-        <MessageStrip />
-        <GameStatus />
-        <GameDock />
-        <VictoryModal />
-      </div>
-      {hydrated && firstRunOpen && (
-        <FirstRun onSkip={closeFirstRun} onPlay={closeFirstRun} />
-      )}
-    </main>
+    <PageTransition>
+      <main
+        id="main-content"
+        data-status={status}
+        className="game-shell page-shell bg-theme-bg transition-colors duration-300 z-0"
+      >
+        <BackgroundPattern />
+        <LiveAnnouncer />
+        <div className="game-stage">
+          <Board />
+          <GameStatus />
+        </div>
+        <div className="game-panel">
+          <Header />
+          <MessageStrip />
+          <GameStatus />
+          <GameDock />
+          <VictoryModal />
+        </div>
+        {hydrated && firstRunOpen && (
+          <FirstRun onSkip={closeFirstRun} onPlay={closeFirstRun} />
+        )}
+      </main>
+    </PageTransition>
   );
 }
